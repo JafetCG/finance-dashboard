@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Personal Finance Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-1: #0b1020;
+            --bg-2: #121a33;
+            --card: rgba(255, 255, 255, 0.08);
+            --card-border: rgba(255, 255, 255, 0.16);
+            --text: #e8edff;
+            --muted: #a9b1ce;
+            --accent: #6ea8fe;
+            --income: #41d392;
+            --expense: #ff6b81;
+            --shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+            color: var(--text);
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 0% 0%, #1b2b56 0%, transparent 45%),
+                radial-gradient(circle at 100% 100%, #1a4c43 0%, transparent 35%),
+                linear-gradient(135deg, var(--bg-1), var(--bg-2));
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            gap: 18px;
+        }
+
+        .glass {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header h1 {
+            font-size: 1.35rem;
+            letter-spacing: 0.4px;
+        }
+
+        .subtle {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .summary-card {
+            padding: 16px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .summary-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        .summary-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .summary-value.income {
+            color: var(--income);
+        }
+
+        .summary-value.expense {
+            color: var(--expense);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 1.35fr;
+            gap: 14px;
+        }
+
+        .panel {
+            padding: 16px;
+        }
+
+        .panel h2 {
+            font-size: 1rem;
+            margin-bottom: 12px;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        .field {
+            display: grid;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        input,
+        select,
+        button {
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(8, 12, 22, 0.5);
+            color: var(--text);
+            padding: 10px 12px;
+            font-size: 0.92rem;
+            width: 100%;
+            outline: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(110, 168, 254, 0.2);
+        }
+
+        button {
+            background: linear-gradient(120deg, #4f8cff, #7f7bff);
+            border: 0;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            opacity: 0.94;
+        }
+
+        .transaction-list {
+            margin-top: 14px;
+            max-height: 400px;
+            overflow: auto;
+            display: grid;
+            gap: 8px;
+            padding-right: 2px;
+        }
+
+        .transaction-item {
+            display: grid;
+            grid-template-columns: auto 1fr auto auto;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 10px;
+            background: rgba(11, 18, 35, 0.6);
+        }
+
+        .chip {
+            font-size: 0.72rem;
+            padding: 4px 8px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+        }
+
+        .chip.income {
+            color: var(--income);
+            border-color: rgba(65, 211, 146, 0.4);
+            background: rgba(65, 211, 146, 0.1);
+        }
+
+        .chip.expense {
+            color: var(--expense);
+            border-color: rgba(255, 107, 129, 0.4);
+            background: rgba(255, 107, 129, 0.1);
+        }
+
+        .tx-main {
+            min-width: 0;
+        }
+
+        .tx-title {
+            font-size: 0.92rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tx-meta {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .tx-amount {
+            font-weight: 700;
+            font-size: 0.92rem;
+        }
+
+        .tx-amount.income {
+            color: var(--income);
+        }
+
+        .tx-amount.expense {
+            color: var(--expense);
+        }
+
+        .delete-btn {
+            border: 0;
+            background: rgba(255, 107, 129, 0.2);
+            color: #ffd7df;
+            border-radius: 8px;
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .charts-grid {
+            display: grid;
+            gap: 14px;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .chart-card {
+            padding: 14px;
+            min-height: 300px;
+        }
+
+        .chart-title {
+            margin-bottom: 10px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .empty {
+            padding: 20px;
+            text-align: center;
+            color: var(--muted);
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        @media (max-width: 1024px) {
+
+            .main-grid,
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-card {
+                min-height: 280px;
+            }
+        }
+
+        @media (max-width: 680px) {
+            body {
+                padding: 14px;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.15rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <section class="glass header">
+            <div>
+                <h1>Smart Personal Finance Dashboard</h1>
+                <div class="subtle">Track your money with clarity and control</div>
+            </div>
+            <div class="subtle" id="todayDate"></div>
+        </section>
+
+        <section class="summary-grid">
+            <article class="glass summary-card">
+                <div class="summary-top">
+                    <span>Total Balance</span>
+                    <i data-lucide="wallet"></i>
+                </div>
+                <div class="summary-value" id="totalBalance">$0.00</div>
+            </article>
+            <article class="glass summary-card">
+                <div class="summary-top">
+                    <span>Total Income</span>
+                    <i data-lucide="trending-up"></i>
+                </div>
+                <div class="summary-value income" id="totalIncome">$0.00</div>
+            </article>
+            <article class="glass summary-card">
+                <div class="summary-top">
+                    <span>Total Expenses</span>
+                    <i data-lucide="trending-down"></i>
+                </div>
+                <div class="summary-value expense" id="totalExpenses">$0.00</div>
+            </article>
+        </section>
+
+        <section class="main-grid">
+            <article class="glass panel">
+                <h2>Add Transaction</h2>
+                <form id="transactionForm" class="form-grid">
+                    <div class="field">
+                        <label for="type">Type</label>
+                        <select id="type" required>
+                            <option value="expense">Expense</option>
+                            <option value="income">Income</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="category">Category</label>
+                        <select id="category" required></select>
+                    </div>
+                    <div class="field">
+                        <label for="amount">Amount</label>
+                        <input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required />
+                    </div>
+                    <div class="field">
+                        <label for="description">Description</label>
+                        <input id="description" type="text" maxlength="80" placeholder="Short description" required />
+                    </div>
+                    <div class="field">
+                        <label for="date">Date</label>
+                        <input id="date" type="date" required />
+                    </div>
+                    <button type="submit">Add Transaction</button>
+                </form>
+            </article>
+
+            <article class="glass panel">
+                <h2>Transactions</h2>
+                <div class="transaction-list" id="transactionList"></div>
+            </article>
+        </section>
+
+        <section class="charts-grid">
+            <article class="glass chart-card">
+                <div class="chart-title">Expenses by Category</div>
+                <div style="position: relative; height: 240px;">
+                    <canvas id="expensePieChart"></canvas>
+                </div>
+            </article>
+            <article class="glass chart-card">
+                <div class="chart-title">Income vs Expenses Over Time</div>
+                <div style="position: relative; height: 240px;">
+                    <canvas id="incomeExpenseLineChart"></canvas>
+                </div>
+            </article>
+        </section>
+    </div>
+
+    <script>
+        const STORAGE_KEY = "finance_dashboard_transactions_v1";
+        const expenseCategories = ["Food", "Transport", "Shopping", "Housing", "Health", "Utilities", "Entertainment", "Other"];
+        const incomeCategories = ["Salary", "Freelance", "Bonus", "Investments", "Gift", "Other"];
+
+        const categorySelect = document.getElementById("category");
+        const typeSelect = document.getElementById("type");
+        const form = document.getElementById("transactionForm");
+        const txList = document.getElementById("transactionList");
+        const totalBalanceEl = document.getElementById("totalBalance");
+        const totalIncomeEl = document.getElementById("totalIncome");
+        const totalExpensesEl = document.getElementById("totalExpenses");
+        const todayDateEl = document.getElementById("todayDate");
+
+        let expensePieChart;
+        let incomeExpenseLineChart;
+
+        const sampleData = [
+            { id: crypto.randomUUID(), type: "income", category: "Salary", amount: 3200, description: "Monthly salary", date: "2026-04-01" },
+            { id: crypto.randomUUID(), type: "income", category: "Freelance", amount: 760, description: "Landing page project", date: "2026-04-08" },
+            { id: crypto.randomUUID(), type: "expense", category: "Housing", amount: 1250, description: "Rent payment", date: "2026-04-02" },
+            { id: crypto.randomUUID(), type: "expense", category: "Food", amount: 310, description: "Groceries", date: "2026-04-10" },
+            { id: crypto.randomUUID(), type: "expense", category: "Utilities", amount: 160, description: "Internet and electricity", date: "2026-04-05" },
+            { id: crypto.randomUUID(), type: "expense", category: "Transport", amount: 120, description: "Fuel", date: "2026-04-11" },
+            { id: crypto.randomUUID(), type: "expense", category: "Entertainment", amount: 95, description: "Streaming + cinema", date: "2026-04-12" },
+            { id: crypto.randomUUID(), type: "income", category: "Bonus", amount: 300, description: "Performance bonus", date: "2026-04-14" }
+        ];
+
+        function setToday() {
+            const now = new Date();
+            todayDateEl.textContent = now.toLocaleDateString(undefined, {
+                weekday: "short",
+                year: "numeric",
+                month: "short",
+                day: "numeric"
+            });
+            document.getElementById("date").valueAsDate = now;
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(value);
+        }
+
+        function loadTransactions() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (!saved) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleData));
+                return sampleData;
+            }
+            try {
+                const parsed = JSON.parse(saved);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch {
+                return [];
+            }
+        }
+
+        let transactions = loadTransactions();
+
+        function saveTransactions() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+        }
+
+        function getCategoriesByType(type) {
+            return type === "income" ? incomeCategories : expenseCategories;
+        }
+
+        function updateCategoryOptions() {
+            const categories = getCategoriesByType(typeSelect.value);
+            categorySelect.innerHTML = categories.map((cat) => `<option value="${cat}">${cat}</option>`).join("");
+        }
+
+        function updateSummary() {
+            const income = transactions
+                .filter((t) => t.type === "income")
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+            const expenses = transactions
+                .filter((t) => t.type === "expense")
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+            const balance = income - expenses;
+
+            totalIncomeEl.textContent = formatCurrency(income);
+            totalExpensesEl.textContent = formatCurrency(expenses);
+            totalBalanceEl.textContent = formatCurrency(balance);
+            totalBalanceEl.style.color = balance < 0 ? "var(--expense)" : "var(--text)";
+        }
+
+        function renderTransactions() {
+            if (!transactions.length) {
+                txList.innerHTML = '<div class="empty">No transactions yet. Add one to get started.</div>';
+                return;
+            }
+
+            const sorted = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            txList.innerHTML = sorted.map((tx) => `
+        <div class="transaction-item">
+          <span class="chip ${tx.type}">${tx.type}</span>
+          <div class="tx-main">
+            <div class="tx-title">${tx.description}</div>
+            <div class="tx-meta">${tx.category} • ${new Date(tx.date).toLocaleDateString()}</div>
+          </div>
+          <div class="tx-amount ${tx.type}">${tx.type === "income" ? "+" : "-"}${formatCurrency(Number(tx.amount))}</div>
+          <button class="delete-btn" onclick="deleteTransaction('${tx.id}')" aria-label="Delete transaction">
+            <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
+          </button>
+        </div>
+      `).join("");
+
+            lucide.createIcons();
+        }
+
+        function aggregateExpensesByCategory() {
+            const expenseTx = transactions.filter((t) => t.type === "expense");
+            const totals = {};
+            expenseTx.forEach((tx) => {
+                totals[tx.category] = (totals[tx.category] || 0) + Number(tx.amount);
+            });
+            return totals;
+        }
+
+        function aggregateIncomeExpenseByDate() {
+            const map = {};
+            transactions.forEach((tx) => {
+                const txDate = new Date(tx.date);
+                const monthKey = `${txDate.getFullYear()}-${String(txDate.getMonth() + 1).padStart(2, "0")}`;
+                if (!map[monthKey]) {
+                    map[monthKey] = { income: 0, expense: 0 };
+                }
+                map[monthKey][tx.type] += Number(tx.amount);
+            });
+
+            const dates = Object.keys(map).sort();
+            return {
+                labels: dates.map((d) => {
+                    const [year, month] = d.split("-");
+                    const monthDate = new Date(Number(year), Number(month) - 1, 1);
+                    return monthDate.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+                }),
+                incomeData: dates.map((d) => map[d].income),
+                expenseData: dates.map((d) => map[d].expense)
+            };
+        }
+
+        function renderCharts() {
+            const expenseData = aggregateExpensesByCategory();
+            const pieLabels = Object.keys(expenseData);
+            const pieValues = Object.values(expenseData);
+            const pieColors = [
+                "#6ea8fe", "#41d392", "#ffd166", "#ff6b81",
+                "#b388ff", "#4dd0e1", "#ff9f1c", "#c3c8d9"
+            ];
+            const pieCanvas = document.getElementById("expensePieChart");
+
+            if (expensePieChart) expensePieChart.destroy();
+            if (!pieValues.length) {
+                const ctx = pieCanvas.getContext("2d");
+                ctx.clearRect(0, 0, pieCanvas.width, pieCanvas.height);
+                ctx.save();
+                ctx.fillStyle = "#a9b1ce";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.font = "500 16px Inter, Segoe UI, Arial, sans-serif";
+                ctx.fillText("No expenses yet", pieCanvas.width / 2, pieCanvas.height / 2);
+                ctx.restore();
+            } else {
+                expensePieChart = new Chart(pieCanvas, {
+                    type: "pie",
+                    data: {
+                        labels: pieLabels,
+                        datasets: [{
+                            data: pieValues,
+                            backgroundColor: pieColors.slice(0, pieValues.length),
+                            borderWidth: 1,
+                            borderColor: "rgba(255,255,255,0.25)"
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: { color: "#dce4ff", font: { size: 11 } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            const lineData = aggregateIncomeExpenseByDate();
+            if (incomeExpenseLineChart) incomeExpenseLineChart.destroy();
+            incomeExpenseLineChart = new Chart(document.getElementById("incomeExpenseLineChart"), {
+                type: "line",
+                data: {
+                    labels: lineData.labels,
+                    datasets: [
+                        {
+                            label: "Income",
+                            data: lineData.incomeData,
+                            borderColor: "#41d392",
+                            backgroundColor: "rgba(65,211,146,0.14)",
+                            tension: 0.34,
+                            spanGaps: true,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            fill: true
+                        },
+                        {
+                            label: "Expenses",
+                            data: lineData.expenseData,
+                            borderColor: "#ff6b81",
+                            backgroundColor: "rgba(255,107,129,0.12)",
+                            tension: 0.34,
+                            spanGaps: true,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            ticks: { color: "#c8d0ef", maxRotation: 0, autoSkip: true },
+                            grid: { color: "rgba(255,255,255,0.08)" }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: "#c8d0ef",
+                                callback: (value) => formatCurrency(value)
+                            },
+                            grid: { color: "rgba(255,255,255,0.08)" }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: "#dce4ff" } }
+                    }
+                }
+            });
+        }
+
+        function renderAll() {
+            updateSummary();
+            renderTransactions();
+            renderCharts();
+        }
+
+        window.deleteTransaction = function (id) {
+            transactions = transactions.filter((tx) => tx.id !== id);
+            saveTransactions();
+            renderAll();
+        };
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const amount = Number(document.getElementById("amount").value);
+            const description = document.getElementById("description").value.trim();
+            const date = document.getElementById("date").value;
+            const type = typeSelect.value;
+            const category = categorySelect.value;
+
+            if (!amount || amount <= 0 || !description || !date) return;
+
+            transactions.push({
+                id: crypto.randomUUID(),
+                type,
+                category,
+                amount,
+                description,
+                date
+            });
+
+            saveTransactions();
+            form.reset();
+            setToday();
+            typeSelect.value = type;
+            updateCategoryOptions();
+            renderAll();
+        });
+
+        typeSelect.addEventListener("change", updateCategoryOptions);
+
+        setToday();
+        updateCategoryOptions();
+        renderAll();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
